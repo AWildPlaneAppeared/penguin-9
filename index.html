@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Penguin motion test</title>
+<meta name="claude:search" content="A motion test for a penguin workout app. A glowing neon penguin performs nine bodyweight exercises on an ice stage while a large number counts down reps or seconds. Pick a move, pause, change speed or turn on a beat. Similar in feel to dance video games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff7fb;--soft:#e9c9f2;--lead:#ffe14a;--hot:#ff4f8b;--deep:#2b0b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:600 16px/1.3 "Baloo 2","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--lead);outline-offset:3px}
+</style>
+</head>
+<body>
+<style>
+main{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr auto auto;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+header,.count,.bar,.sets{position:relative}
+header{padding:20px 20px 0}
+h1{margin:0;font-size:clamp(34px,8vw,64px);line-height:1.05;font-weight:800}
+header p{margin:2px 0 0;font-size:clamp(17px,2.6vw,24px);color:var(--soft)}
+.count{align-self:end;padding:0 20px 6px;display:flex;align-items:baseline;gap:12px}
+.count b{font-size:clamp(96px,24vh,230px);line-height:.8;font-weight:800;font-variant-numeric:tabular-nums}
+.count span{font-size:clamp(17px,2.6vw,26px);color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px 12px}
+.bar button{min-height:48px;padding:0 18px;border-radius:24px;background:#ffffff24}
+.bar button.go{background:var(--lead);color:#33104f;min-width:104px}
+.bar button[aria-pressed=true]{background:var(--hot)}
+.sets{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 20px;scrollbar-width:none}
+.sets button{flex:1 0 92px;min-height:58px;padding:6px 10px;border-radius:12px;background:#1d0636b3;text-align:left;line-height:1.2;font-size:15px}
+.sets small{display:block;font-size:13px;color:var(--soft)}
+.sets button[aria-current=true]{background:var(--ink);color:#33104f}
+.sets button[aria-current=true] small{color:#6b3a86}
+@media (max-width:700px){.count{justify-content:center;padding-bottom:0}.count b{font-size:clamp(84px,17vh,150px)}.bar{justify-content:center;gap:6px;padding-inline:12px}.bar button{padding:0 11px}.bar button.go{min-width:84px}}
+@media (max-height:480px){.sets{display:none}header{padding-top:12px}h1{font-size:30px}.count b{font-size:96px}.bar{padding-block:8px 12px}}
+</style>
+<main>
+  <canvas id="stage" role="img" aria-label="A glowing penguin doing burpees"></canvas>
+  <header><h1 id="zh">波比跳</h1><p id="en">Burpees</p></header>
+  <div class="count"><b id="left">15</b><span id="unit">reps left</span></div>
+  <div class="bar">
+    <button id="prev" type="button">Back</button>
+    <button id="play" type="button" class="go">Pause</button>
+    <button id="next" type="button">Next</button>
+    <button id="slow" type="button" aria-pressed="false">Slow</button>
+    <button id="beat" type="button" aria-pressed="false">Beat</button>
+  </div>
+  <nav class="sets" id="sets" aria-label="Exercises"></nav>
+</main>
+<script>
+{
+/* ------------------------------------------------------------------
+   MOVE DATA. World units, y points up, ground is y = 0, penguin is about 180 tall.
+   Each key: [t, hipX, hipY, lean, nearFootX, nearFootY, farFootX, farFootY, nearHandX, nearHandY, farHandX, farHandY]
+   lean is the body angle in degrees: 0 upright, 90 prone facing right, -90 on its back.
+   Knees and elbows are solved by two-bone IK, so a pose is only hips, feet and hands.
+   In the front view "near" is screen left and "far" is screen right.
+   cycle = beats per loop at 120 BPM, reps = reps per loop. kind 'time' counts seconds.
+------------------------------------------------------------------ */
+const STAND=[0,72,0, 8,6,-6,6, 18,80,-4,78];
+const MOVES=[
+ {id:'burpee',zh:'波比跳',en:'Burpees',kind:'reps',n:15,cycle:8,reps:1,keys:[
+  [0,...STAND],[.10,-22,40,52, 6,6,-6,6, 38,6,30,6],[.25,-19,46,80, -89,15,-82,15, 38,6,30,6],
+  [.39,-17,34,87, -89,15,-82,15, 38,6,30,6],[.53,-19,46,80, -89,15,-82,15, 38,6,30,6],
+  [.67,-22,40,52, 6,6,-6,6, 38,6,30,6],[.82,2,116,0, 6,46,-8,42, -6,228,30,218],[.93,-10,58,16, 8,6,-6,6, 26,72,6,70],[1,...STAND]]},
+ {id:'squat',zh:'深蹲',en:'Squats',kind:'reps',n:50,cycle:4,reps:1,keys:[
+  [0,0,72,2, 10,6,-6,6, 42,102,36,98],[.45,-32,41,36, 10,6,-6,6, 58,74,52,72],[.55,-32,41,36, 10,6,-6,6, 58,74,52,72],[1,0,72,2, 10,6,-6,6, 42,102,36,98]]},
+ {id:'plank',zh:'平板支撑',en:'Plank',kind:'time',n:45,cycle:8,reps:0,keys:[
+  [0,-22,43,84, -92,15,-84,15, 52,8,45,8],[.5,-22,46,84, -92,15,-84,15, 52,8,45,8],[1,-22,43,84, -92,15,-84,15, 52,8,45,8]]},
+ {id:'jack',zh:'跳跃击掌',en:'Jumping jacks',kind:'reps',n:100,cycle:2,reps:1,front:true,keys:[
+  [0,0,70,0, -13,6,13,6, -48,60,48,60],[.25,0,86,0, -30,18,30,18, -78,116,78,116],[.5,0,64,0, -42,6,42,6, -7,194,7,194],
+  [.75,0,86,0, -30,18,30,18, -78,116,78,116],[1,0,70,0, -13,6,13,6, -48,60,48,60]]},
+ {id:'situp',zh:'仰卧起坐',en:'Sit-ups',kind:'reps',n:50,cycle:6,reps:1,keys:[
+  [0,0,34,-86, 42,6,33,6, 6,64,0,60],[.42,0,34,20, 42,6,33,6, 56,62,50,58],[.56,0,34,20, 42,6,33,6, 56,62,50,58],[.94,0,34,-86, 42,6,33,6, 6,64,0,60],[1,0,34,-86, 42,6,33,6, 6,64,0,60]]},
+ {id:'wallsit',zh:'靠墙静蹲',en:'Wall sit',kind:'time',n:60,cycle:8,reps:0,wall:-48,keys:[
+  [0,-14,43,0, 27,6,17,6, 24,58,16,56],[.5,-14,41,0, 27,6,17,6, 24,57,16,55],[1,-14,43,0, 27,6,17,6, 24,58,16,56]]},
+ {id:'kneepush',zh:'跪姿俯卧撑',en:'Knee push-ups',kind:'reps',n:40,cycle:4,reps:1,foot:150,keys:[
+  [0,-28,43,64, -78,36,-70,33, 36,6,29,6],[.5,-24,35,87, -78,36,-70,33, 36,6,29,6],[1,-28,43,64, -78,36,-70,33, 36,6,29,6]]},
+ {id:'lunge',zh:'跳跃箭步蹲',en:'Jumping lunges',kind:'reps',n:35,cycle:4,reps:2,keys:[
+  [0,2,48,4, 42,6,-46,14, -18,80,38,98],[.12,2,46,6, 42,6,-46,14, -18,80,38,98],[.28,0,96,0, 10,34,-12,34, 26,112,18,110],[.44,2,48,4, -46,14,42,6, 38,98,-18,80],
+  [.62,2,46,6, -46,14,42,6, 38,98,-18,80],[.78,0,96,0, -12,34,10,34, 18,110,26,112],[.94,2,48,4, 42,6,-46,14, -18,80,38,98],[1,2,48,4, 42,6,-46,14, -18,80,38,98]]},
+ {id:'highknee',zh:'高抬腿',en:'High knees',kind:'time',n:30,cycle:2,reps:0,keys:[
+  [0,0,76,-3, 34,50,0,6, -20,90,40,114],[.25,0,84,0, 14,24,4,20, 14,100,14,100],[.5,0,76,-3, 0,6,34,50, 40,114,-20,90],[.75,0,84,0, 4,20,14,24, 14,100,14,100],[1,0,76,-3, 34,50,0,6, -20,90,40,114]]}
+];
+
+/* ---------- pose sampling ---------- */
+const rad=d=>d*Math.PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), ramp=(v,a,b)=>{const x=clamp((v-a)/(b-a),0,1);return x*x*(3-2*x)};
+function poseAt(move,t){
+  t=((t%1)+1)%1;const k=move.keys;let i=0;while(i<k.length-2&&t>=k[i+1][0])i++;
+  const a=k[i],b=k[i+1],e=ramp(t,a[0],b[0]);
+  return a.slice(1).map((v,j)=>v+(b[j+1]-v)*e);
+}
+function joint(ax,ay,bx,by,seg,side){            // two-bone IK with cartoon stretch
+  const dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy)||.001,s=Math.max(seg,d/2),h=Math.sqrt(Math.max(0,s*s-d*d/4));
+  return [(ax+bx)/2-side*dy/d*h,(ay+by)/2+side*dx/d*h];
+}
+
+/* ---------- drawing ---------- */
+const cv=document.getElementById('stage'),c=cv.getContext('2d');
+const BODY='#3d1468',FAR='#280b48',BELLY='#ffeef6',LINE='#ffffff',GLOW='#ff4fb0',GLOW2='#37e6ff',FOOT='#ff9a3d',LEAD='#ffe14a';
+let W=0,H=0,S=1,CX=0,GY=0,back=null,D=1;
+
+const limb=(pts,w)=>(o,col)=>{c.strokeStyle=col;c.lineWidth=w+2*o;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()};
+const local=(x,y,r,path)=>(o,col)=>{c.save();c.translate(x,y);c.rotate(r);c.beginPath();path();c.fillStyle=col;c.fill();if(o){c.strokeStyle=col;c.lineWidth=2*o;c.stroke()}c.restore()};
+const hull=(r1,r2,L)=>()=>{const f=Math.asin((r1-r2)/L);c.arc(0,0,r1,f,Math.PI-f,true);c.arc(0,L,r2,Math.PI-f,f,true);c.closePath()};
+
+function layer(shapes,glow,alpha=1){              // shapes: [[draw, fill], ...]; the glow is stacked strokes, no blur filter
+  c.globalAlpha=1;
+  if(glow){c.globalCompositeOperation='lighter';
+    for(const [o,a] of [[13,.07],[8.5,.10],[5,.18]]){c.globalAlpha=a*alpha;for(const [d] of shapes)d(o,glow)}
+    c.globalCompositeOperation='source-over'}
+  c.globalAlpha=alpha;for(const [d] of shapes)d(2.4,LINE);
+  c.globalAlpha=1;for(const [d,f] of shapes)d(0,f);
+}
+function build(move,t){
+  const p=poseAt(move,t),[hx,hy,lean,nfx,nfy,ffx,ffy,nhx,nhy,fhx,fhy]=p,a=rad(lean),F=!!move.front;
+  const cx=hx+44*Math.sin(a),cy=hy+44*Math.cos(a);
+  const lift=Math.min(30,Math.max(0,lean)*.65)-14*ramp(-lean,40,82),ha=rad(lean-lift*.6),hr=rad(lean-lift);
+  const kx=cx+31*Math.sin(ha),ky=cy+31*Math.cos(ha);
+  const leg=(fx,fy,s)=>{const ax=F?hx+s*13:hx,ay=F?hy-6:hy,k=joint(ax,ay,fx,fy,35,F?-s:1);return limb([[ax,ay],k,[fx,fy]],15)};
+  const arm=(x,y,s)=>{const ax=F?cx+s*21:cx,ay=F?cy+4:cy,up=F?ramp(y,ay,ay+50):0,k=joint(ax,ay,x,y,up?Math.max(31,Math.hypot(x-ax,y-ay)/2*(1+.22*up)):31,F?(up?s:-s):-1);return limb([[ax,ay],k,[x,y]],14)};
+  const foot=(fx,fy,s)=>{let r=move.foot!=null?rad(move.foot):rad(-68*ramp(lean,60,80));
+    if(move.foot==null&&lean<40&&!F){if(fx<hx-25)r=rad(-55);else if(fy>12)r=rad(-24*ramp(fy,12,36))}
+    return local(fx,fy,r,()=>c.ellipse(F?s*4:8,-1,F?13:15,6.5,0,0,7))};
+  return {hx,hy,a,cx,cy,kx,ky,hr,F,
+    far:[[leg(ffx,ffy,1),FAR],[foot(ffx,ffy,1),'#d9731f'],[arm(fhx,fhy,1),F?BODY:FAR]],
+    farLeg:[[leg(ffx,ffy,1),BODY],[foot(ffx,ffy,1),FOOT]],farArm:[[arm(fhx,fhy,1),BODY]],
+    body:[[local(hx,hy,-a,hull(32,26,44)),BODY],[local(kx,ky,-hr,()=>c.arc(0,0,29,0,7)),BODY],
+      ...(F?[]:[[local(hx,hy,-a,()=>{c.moveTo(-26,-8);c.lineTo(-44,-14);c.lineTo(-28,-24);c.closePath()}),BODY],
+        [local(kx,ky,-hr,()=>{c.moveTo(24,8);c.quadraticCurveTo(46,2,45,-3);c.quadraticCurveTo(40,-9,24,-9);c.closePath()}),FOOT]])],
+    nearLeg:[[leg(nfx,nfy,-1),BODY],[foot(nfx,nfy,-1),FOOT]],nearArm:[[arm(nhx,nhy,-1),LEAD]]};
+}
+function face(q,time,effort){
+  const {F}=q;
+  c.save();c.translate(q.hx,q.hy);c.rotate(-q.a);c.fillStyle=BELLY;c.beginPath();
+  if(F)c.ellipse(0,16,22,34,0,0,7);else c.ellipse(13,16,16,34,-.06,0,7);c.fill();c.restore();
+  c.save();c.translate(q.kx,q.ky);c.rotate(-q.hr);
+  c.beginPath();c.arc(0,0,29,0,7);c.clip();
+  c.fillStyle=BELLY;c.beginPath();
+  for(const [x,y,rx,ry] of F?[[-10,-4,13,15],[10,-4,13,15],[0,-14,17,12]]:[[17,-5,18,17]]){c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
+  c.strokeStyle=GLOW;c.lineWidth=8;c.beginPath();c.moveTo(-34,13);c.quadraticCurveTo(0,F?18:22,34,13);c.stroke();
+  const blink=(time%3.7)<.12;c.fillStyle='#22063d';c.strokeStyle='#22063d';c.lineWidth=2.6;
+  for(const x of F?[-10,10]:[13]){c.beginPath();if(blink||effort){c.arc(x,-1,4.4,.2,Math.PI-.2);c.stroke()}else{c.ellipse(x,1,4.2,5.4,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+1.4,3,1.6,0,7);c.fill();c.fillStyle='#22063d'}}
+  c.fillStyle='#ff9ec4';for(const x of F?[-18,18]:[7]){c.beginPath();c.ellipse(x,-10,4.6,3,0,0,7);c.fill()}
+  if(F){c.fillStyle=FOOT;c.beginPath();c.moveTo(-8,-6);c.quadraticCurveTo(0,-1,8,-6);c.quadraticCurveTo(0,-17,-8,-6);c.fill()}
+  c.restore();
+  if(!F){c.save();c.translate(q.kx,q.ky);c.rotate(-q.hr);c.strokeStyle=GLOW;c.lineWidth=6;const w=Math.sin(time*7)*5;
+    c.beginPath();c.moveTo(-28,13);c.quadraticCurveTo(-40,16+w,-48,8+w);c.moveTo(-28,13);c.quadraticCurveTo(-38,8-w*.6,-42,-3-w*.6);c.stroke();c.restore()}
+}
+function penguin(move,t,time){
+  const dt=.07/(move.cycle*.5);
+  if(move.kind==='reps'||move.id==='highknee')for(const [n,col,al] of [[2,GLOW2,.22],[1,GLOW,.34]]){   // hologram echoes
+    const g=build(move,t-n*dt);c.globalCompositeOperation='lighter';c.globalAlpha=al*.35;
+    for(const [d] of [...g.body,...g.nearLeg,...g.nearArm,...g.farArm])d(3,col);c.globalCompositeOperation='source-over';c.globalAlpha=1}
+  const q=build(move,t),effort=move.kind==='time'&&move.id!=='highknee';
+  if(q.F){const up=poseAt(move,t)[8]>q.cy+18,arms=()=>{layer(q.farArm,GLOW2);layer(q.nearArm,LEAD)};layer([...q.farLeg,...q.nearLeg],GLOW2);if(up)arms();layer(q.body,GLOW);face(q,time,false);if(!up)arms()}
+  else{layer(q.far,GLOW2,.75);layer(q.body,GLOW);face(q,time,effort);layer(q.nearLeg,GLOW2);layer(q.nearArm,LEAD)}
+}
+
+/* ---------- stage ---------- */
+function resize(){
+  D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;
+  const tall=H>W,box=q=>document.querySelector(q).getBoundingClientRect();     // the penguin fits the gap between title and counter
+  if(tall){CX=W*.52;GY=Math.min(H*.62,box('.count').top-14);S=Math.min(W/236,(GY-box('header').bottom+16)/232)}else{CX=W*.62;GY=Math.min(H*.70,box('.bar').top-24);S=Math.min(W*.6/236,(GY-14)/236)}
+  back=document.createElement('canvas');back.width=W*D;back.height=H*D;const b=back.getContext('2d');b.scale(D,D);
+  let g=b.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#2b0b4a');g.addColorStop(.55,'#6d1a86');g.addColorStop(1,'#ff5f8f');b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){g=b.createLinearGradient(0,H*(.06+i*.09),0,H*(.34+i*.09));g.addColorStop(0,'#37e6ff00');g.addColorStop(.6,['#37e6ff30','#8f6bff38','#ffb45a26'][i]);g.addColorStop(1,'#37e6ff00');b.fillStyle=g;
+    b.beginPath();b.moveTo(0,H*(.12+i*.08));b.bezierCurveTo(W*.3,H*(.0+i*.1),W*.6,H*(.26+i*.06),W,H*(.06+i*.09));b.lineTo(W,H*(.3+i*.09));b.bezierCurveTo(W*.6,H*(.46+i*.05),W*.3,H*(.2+i*.1),0,H*(.36+i*.08));b.fill()}
+  b.globalCompositeOperation='source-over';
+  b.fillStyle='#a62a83';b.beginPath();b.moveTo(0,GY);[[.0,.10],[.09,.17],[.17,.08],[.28,.13],[.4,.05],[.55,.09],[.68,.04],[.8,.15],[.9,.09],[1,.18]].forEach(([x,y])=>b.lineTo(W*x,GY-H*y));b.lineTo(W,GY);b.fill();
+  const F0=GY-H*.035;g=b.createLinearGradient(0,F0,0,H);g.addColorStop(0,'#8b3fd0');g.addColorStop(.3,'#4f1a8c');g.addColorStop(1,'#210840');b.fillStyle=g;b.fillRect(0,F0,W,H-F0);
+  b.strokeStyle='#ffffff22';b.lineWidth=1.5;for(let i=-9;i<=9;i++){b.beginPath();b.moveTo(CX+i*W*.055,F0);b.lineTo(CX+i*W*.2,H);b.stroke()}
+}
+function draw(move,t,time,beatPhase){
+  c.setTransform(1,0,0,1,0,0);c.drawImage(back,0,0);c.setTransform(D,0,0,D,0,0);c.lineCap=c.lineJoin='round';
+  c.fillStyle='#ffffff';for(let i=0;i<26;i++){const x=(i*137.5+Math.sin(time*.6+i)*14)%W,y=(i*71.3+time*(9+i%5*4))%(GY);c.globalAlpha=.25+.4*(i%3)/2;c.beginPath();c.arc(x,y,1+i%3*.7,0,7);c.fill()}
+  c.globalAlpha=1;c.translate(CX,GY);c.scale(S,-S);
+  const pulse=1-beatPhase;c.globalCompositeOperation='lighter';
+  for(const [r,a] of [[96,.10],[74,.16],[50,.2]]){c.globalAlpha=a*(.55+.45*pulse);c.fillStyle=GLOW2;c.beginPath();c.ellipse(0,-2,r*(1+.06*pulse),r*.17,0,0,7);c.fill()}
+  c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  if(move.wall){c.fillStyle='#ffffff1f';c.fillRect(move.wall-16,0,16,176);layer([[limb([[move.wall,2],[move.wall,176]],2),LINE]],GLOW2)}
+  penguin(move,t,time);
+}
+
+/* ---------- player ---------- */
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=0,el=0,time=0,playing=!still,rate=1,last=0,shown='';
+const length=m=>m.kind==='time'?m.n:m.n*m.cycle*.5/m.reps;
+$('sets').innerHTML=MOVES.map((m,i)=>`<button type="button" data-i="${i}">${m.zh}<small>${m.n}${m.kind==='time'?' s':' reps'}</small></button>`).join('');
+function pick(i){cur=(i+MOVES.length)%MOVES.length;el=0;shown='';const m=MOVES[cur];$('zh').textContent=m.zh;$('en').textContent=m.en;$('unit').textContent=m.kind==='time'?'seconds left':'reps left';
+  cv.setAttribute('aria-label',`A glowing penguin doing ${m.en.toLowerCase()}`);
+  [...$('sets').children].forEach((b,j)=>{b.setAttribute('aria-current',j===cur);if(j===cur){const n=$('sets');n.scrollLeft=b.offsetLeft-n.clientWidth/2+b.clientWidth/2}});label()}
+function label(){const m=MOVES[cur],done=m.kind==='time'?Math.floor(el):Math.floor(el/(m.cycle*.5)*m.reps+1e-6),v=String(Math.max(0,m.n-done));if(v!==shown)$('left').textContent=shown=v}
+function paint(){const m=MOVES[cur];draw(m,el/(m.cycle*.5),time,(el*2)%1)}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(playing){time+=dt;el+=dt*rate;if(el>=length(MOVES[cur]))pick(cur+1);label()}paint();requestAnimationFrame(frame)}
+const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play';if(ac)v?ac.resume():ac.suspend()};
+
+/* ---------- beat: synthesised, so there is no music file to license ---------- */
+let ac=null,beatOn=false,nextT=0,step=0;
+function hit(t,f0,f1,len,vol,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+setInterval(()=>{if(!ac||!beatOn||!playing)return;if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
+  while(nextT<ac.currentTime+.2){if(step%2===0)hit(nextT,150,45,.18,.5);else hit(nextT,5200,4200,.04,.05,'square');const n=[110,110,131,98][Math.floor(step/8)%4];if(step%4!==0)hit(nextT,n,n*.99,.16,.12,'triangle');nextT+=.25/rate;step++}},50);
+$('beat').onclick=()=>{ac??=new (window.AudioContext||window.webkitAudioContext)();beatOn=!beatOn;if(beatOn)ac.resume();$('beat').setAttribute('aria-pressed',beatOn)};
+$('slow').onclick=()=>{rate=rate===1?.6:1;$('slow').setAttribute('aria-pressed',rate!==1)};
+$('play').onclick=()=>setPlay(!playing);$('prev').onclick=()=>pick(cur-1);$('next').onclick=()=>pick(cur+1);
+$('sets').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')pick(cur+1);else if(e.key==='ArrowLeft')pick(cur-1);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!playing)}});
+new ResizeObserver(()=>{resize();paint()}).observe(cv);
+resize();pick(0);setPlay(playing);
+window.motionTest={MOVES,length,show(i,t){setPlay(false);pick(i);el=t*MOVES[i].cycle*.5;label();paint()}};
+requestAnimationFrame(n=>{last=n;frame(n)});
+}
+</script>
+</body>
+</html>
