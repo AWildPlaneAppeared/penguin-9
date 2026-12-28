@@ -1,0 +1,33 @@
+const en = {
+  start: 'Start', again: 'Train again', cont: (n: number) => `Continue from move ${n}`, settings: 'Settings', close: 'Close', done: 'Done',
+  open: 'Nine moves, about 15 minutes', full: 'Today is stamped', half: 'Half stamp today. Finish all nine for a full one', resting: 'Day off. See you tomorrow',
+  streak: (n: number) => (n === 1 ? '1 day in a row' : `${n} days in a row`), noStreak: 'Start a streak today',
+  rest: 'Take today off', restNote: 'Two a week, for rest or the gym. Your streak is safe', card: (n: number) => `Card ${n}`, of: (n: number) => `${n} of 30`,
+  week: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], ready: 'Get ready', next: 'Next', last: 'Last move', restTitle: 'Rest', reps: 'reps left', secs: 'seconds left', restLeft: 'seconds',
+  move: (i: number) => `Move ${i} of 9`, pause: 'Pause', resume: 'Resume', paused: 'Paused', skip: 'Skip', more: 'Add 15 s', skipRest: 'Skip rest', end: 'End workout', getSet: 'Starting again',
+  soundOn: 'Sound on', soundOff: 'Sound off', target: (n: number, t: boolean) => (t ? `${n} seconds` : `${n} reps`),
+  finFull: 'All nine done', finHalf: 'Good work', finFullSub: 'Full stamp for today', finHalfSub: 'Half stamp. Your streak is safe', finNone: 'Finish three moves to earn a stamp', unlocked: 'New for your penguin',
+  items: { band: 'Mint headband', scarf: 'Red scarf', dawn: 'Sunrise stage', shades: 'Sunglasses', gold: 'Gold outline' }, unlockAt: (n: number) => `Unlocks at ${n} stamps`,
+  lang: 'Language', restLen: 'Rest between moves', sound: 'Sound', outfit: 'Outfit', backup: 'Backup', backupNote: 'Your stamps are saved on this device only. Copy this code somewhere safe, or paste it on a new device.',
+  copy: 'Copy backup code', copied: 'Copied', paste: 'Paste a backup code', restore: 'Restore', restored: (n: number) => `Restored. ${n} days on your record`, badCode: 'That code is not complete. Copy the whole code and try again', version: 'Version',
+  install: 'Add to your Home Screen first', installWhy: 'Stamps are kept safely only when you open the app from its own icon.', iosSteps: ['Open this page in Safari', 'Tap the Share button. On some iPhones it is inside the ••• menu', 'Tap Add to Home Screen, then Add', 'Open Penguin 9 from the new icon'],
+  installBtn: 'Install', anyway: 'Start here anyway', wechat: 'Open this in your browser', wechatSub: 'WeChat cannot install the app or keep your stamps. Tap ••• at the top right, then choose Open in Safari or Open in Browser.', look: 'Just have a look',
+  noSave: 'This browser is not saving data, so stamps will be lost when you close it.', awake: 'Your screen may turn off during the workout. Set Auto-Lock to 5 minutes in your device settings.',
+};
+const zh: typeof en = {
+  start: '开始', again: '再练一次', cont: n => `从第 ${n} 式继续`, settings: '设置', close: '关闭', done: '完成',
+  open: '九个动作，约 15 分钟', full: '今天已打卡', half: '今天半个印章，完成九式可换成完整印章', resting: '今天休息，明天见',
+  streak: n => `连续 ${n} 天`, noStreak: '从今天开始连续打卡',
+  rest: '今天休息', restNote: '每周两次，可休息或去健身房，不会中断连续记录', card: n => `第 ${n} 张打卡卡`, of: n => `${n} / 30`,
+  week: ['一', '二', '三', '四', '五', '六', '日'], ready: '准备', next: '下一个', last: '最后一式', restTitle: '休息', reps: '剩余次数', secs: '剩余秒数', restLeft: '秒',
+  move: i => `第 ${i} 式，共 9 式`, pause: '暂停', resume: '继续', paused: '已暂停', skip: '跳过', more: '加 15 秒', skipRest: '跳过休息', end: '结束训练', getSet: '马上继续',
+  soundOn: '声音开', soundOff: '声音关', target: (n, t) => (t ? `${n} 秒` : `${n} 次`),
+  finFull: '九式全部完成', finHalf: '练得不错', finFullSub: '今天获得完整印章', finHalfSub: '获得半个印章，连续记录保住了', finNone: '完成三个动作即可获得印章', unlocked: '企鹅的新装扮',
+  items: { band: '薄荷色头带', scarf: '红围巾', dawn: '日出舞台', shades: '墨镜', gold: '金色轮廓' }, unlockAt: n => `集满 ${n} 个印章解锁`,
+  lang: '语言', restLen: '组间休息', sound: '声音', outfit: '装扮', backup: '备份', backupNote: '印章只保存在这台设备上。请把备份码存好，换设备时粘贴即可恢复。',
+  copy: '复制备份码', copied: '已复制', paste: '粘贴备份码', restore: '恢复', restored: n => `已恢复，共 ${n} 天记录`, badCode: '备份码不完整，请复制整段后重试', version: '版本',
+  install: '请先添加到主屏幕', installWhy: '从主屏幕图标打开，印章才能长期保存。', iosSteps: ['用 Safari 打开本页', '点“共享”按钮，部分 iPhone 在 ••• 菜单里', '点“添加到主屏幕”，再点“添加”', '以后从新图标打开企鹅九式'],
+  installBtn: '安装', anyway: '先在这里开始', wechat: '请用浏览器打开', wechatSub: '微信里无法安装，也无法保存印章。请点右上角 •••，选择“在 Safari 中打开”或“在浏览器中打开”。', look: '先看看',
+  noSave: '此浏览器不保存数据，关闭后印章会丢失。', awake: '训练时屏幕可能会熄灭，请在系统设置里把自动锁定调到 5 分钟。',
+};
+export const TEXT = { en, zh };

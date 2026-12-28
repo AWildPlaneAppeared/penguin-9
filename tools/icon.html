@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Icon renderer</title>
+<script type="module">
+// Open with `npm run dev` at /penguin-9/tools/icon.html. make(size, inset) returns a PNG data URL.
+import { Penguin } from '/src/penguin.ts';
+import { WAVE } from '/src/moves.ts';
+window.make = (size, inset) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, size); g.addColorStop(0, '#2b0b4a'); g.addColorStop(.55, '#6d1a86'); g.addColorStop(1, '#ff5f8f'); c.fillStyle = g; c.fillRect(0, 0, size, size);
+  c.lineCap = c.lineJoin = 'round'; const s = size * (1 - inset * 2) / 128; c.translate(size / 2 + 6 * s, size / 2 + 132 * s); c.scale(s, -s);
+  new Penguin(c).draw(WAVE, 0, 1, { has: () => false }); return cv.toDataURL('image/png');
+};
+</script>

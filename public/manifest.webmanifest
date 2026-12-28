@@ -1,0 +1,16 @@
+{
+  "name": "Penguin 9 企鹅九式",
+  "short_name": "Penguin 9",
+  "description": "A daily nine-move workout led by a neon penguin.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b0b4a",
+  "theme_color": "#2b0b4a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

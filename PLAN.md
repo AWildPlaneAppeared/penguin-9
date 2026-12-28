@@ -17,7 +17,7 @@ A phone and iPad app that plays one fixed bodyweight circuit per day. A neon pen
 | Penguin | Drawn in code on a 2D canvas from joint positions | No video, no 3D model, no animation licence. Sharp at any size, and new moves are rows of numbers |
 | Glow | Stacked translucent strokes | Canvas `shadowBlur` and SVG blur filters are slow on older iPads |
 | Music | Synthesised with Web Audio | No music licence and nothing to download |
-| Storage | On the device, in IndexedDB | No accounts and no server in version 1 |
+| Storage | On the device, in localStorage | No accounts and no server in version 1. The data is a few hundred kilobytes a year, so IndexedDB adds nothing |
 | Language | Chinese and English, switchable | The source article is Chinese |
 | Offline | Full offline use after first load | Works with poor signal and reduces dependence on the host |
 | Hosting | GitHub Pages from a public repository, `penguin-9` | Users are in New Zealand. Free, no extra account, and the same setup as the existing `uhyc-website` repository |
@@ -92,7 +92,7 @@ any running state <-> paused
 work -> skipped -> rest
 ```
 
-- Master clock is `AudioContext.currentTime`. Do not count frames and do not use `setInterval` for time.
+- Master clock is `performance.now()`. Each note is mapped onto the audio clock when it is scheduled. A muted or interrupted audio context therefore cannot freeze the workout. Do not count frames.
 - `beat = (clock - setStart) * bpm / 60`. Pose phase, rep count and drum hits all derive from `beat`, so they cannot drift apart.
 - Pausing stores the elapsed time. Resuming sets a new `setStart`.
 - When the page is hidden, pause automatically. On return, show Resume with a 3 s count-in.
@@ -121,9 +121,9 @@ The penguin is an original character. Do not copy the look, name or outfit of an
 
 - **Full stamp:** all nine sets finished. Swapped moves count.
 - **Half stamp:** at least three sets finished. It keeps the streak.
-- **Rest day:** one per calendar week, Monday to Sunday, taken with one tap. It keeps the streak and shows a sleeping penguin. The Standard circuit contains 150 jumping reps, so seven days a week is not the default.
+- **Day off:** two per calendar week, Monday to Sunday, for rest or the gym, taken with one tap. It keeps the streak without adding to it and shows a sleeping penguin. Two fits five penguin days plus a gym day and a full day off.
 - **One stamp per local date.** A second session the same day is logged and does not add a stamp.
-- The date is the device's local date when the session finishes. Store it as `YYYY-MM-DD` text. Never derive it from UTC.
+- The date is the device's local date when the third set is finished, so a workout that crosses midnight makes one stamp. Store it as `YYYY-MM-DD` text. Never derive it from UTC.
 - A flight between time zones can skip a local date. Compare stored offsets, and if the offset changed, do not break the streak for one missing date.
 - Missing a day resets the streak count. The card and total stamps never reset.
 - Unlocks at 3, 7, 14, 21 and 30 stamps: headband colour, scarf, stage theme, sunglasses, gold outline.
@@ -185,6 +185,8 @@ tests/
 
 ## 11. Milestones
 
+**Status, 28 December 2026: M1 to M4 are built.** Still open from their checks: frame rate, screen staying on, sound and offline use on a real iPhone and iPad. M5 is next. Until M5 there is only the Standard level.
+
 Build in order. Stop after each one, run its checks and show the result.
 
 **M1. Port the penguin.** Vite project, rig split into modules, all nine moves playing, automatic deployment to Pages.
@@ -199,7 +201,7 @@ Build in order. Stop after each one, run its checks and show the result.
 - Check: the counter reaches 0 on the final beat of each set.
 
 **M3. Sign-in card.** Storage, stamps, streak, rest days, unlocks, backup.
-- Check: unit tests for midnight, two sessions in one day, a missed day, a rest day, a second rest day in the same week, and a China to New Zealand flight.
+- Check: unit tests for midnight, two sessions in one day, a missed day, days off, a third day off in the same week, and a China to New Zealand flight.
 - Check: a backup code restores the same card on a second device.
 
 **M4. Install and offline.** Manifest, icons, service worker, wake lock, install guide, WeChat notice.
