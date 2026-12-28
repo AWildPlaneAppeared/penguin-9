@@ -2,13 +2,13 @@ import { STORE_PREFIX, REST_CHOICES, type UnlockId, UNLOCKS } from './config';
 import type { SetResult } from './engine';
 import { isDate, merge, type Stamp, type StampKind } from './streak';
 
-export interface Settings { lang: 'zh' | 'en'; restSec: number; sound: boolean; off: UnlockId[]; installSeen: boolean }
+export interface Settings { lang: 'zh' | 'en'; restSec: number; sound: boolean; music: boolean; off: UnlockId[]; installSeen: boolean }
 export interface Session { date: string; offset: number; startedAt: number; finishedAt: number | null; sets: SetResult[] }
 export interface Data { schema: 1; stamps: Stamp[]; sessions: Session[]; current: Session | null; settings: Settings }
 
 const KEY = STORE_PREFIX + 'data';
 export const defaults = (lang: 'zh' | 'en'): Data => ({
-  schema: 1, stamps: [], sessions: [], current: null, settings: { lang, restSec: 30, sound: true, off: [], installSeen: false },
+  schema: 1, stamps: [], sessions: [], current: null, settings: { lang, restSec: 30, sound: true, music: true, off: [], installSeen: false },
 });
 const KINDS: StampKind[] = ['full', 'half', 'rest'];
 const cleanStamps = (v: unknown): Stamp[] => (Array.isArray(v) ? v : []).flatMap(s =>
@@ -24,7 +24,7 @@ export function parse(text: string | null, lang: 'zh' | 'en'): Data {
     d.current = v.current && isDate(v.current.date) && Array.isArray(v.current.sets) ? v.current : null;
     d.settings = {
       lang: s.lang === 'zh' || s.lang === 'en' ? s.lang : lang, restSec: (REST_CHOICES as readonly number[]).includes(s.restSec) ? s.restSec : 30,
-      sound: s.sound !== false, off: Array.isArray(s.off) ? s.off.filter((x: UnlockId) => UNLOCKS.some(u => u.id === x)) : [], installSeen: s.installSeen === true,
+      sound: s.sound !== false, music: s.music !== false, off: Array.isArray(s.off) ? s.off.filter((x: UnlockId) => UNLOCKS.some(u => u.id === x)) : [], installSeen: s.installSeen === true,
     };
   } catch { /* unreadable data starts fresh */ }
   return d;

@@ -4,7 +4,7 @@ A daily nine-move bodyweight circuit led by a neon penguin. It runs in the brows
 
 Live: https://awildplaneappeared.github.io/penguin-9/
 
-- Guided session with a beat, countdown, rests, pause and skip
+- Guided session with an original lofi track, countdown, rests, pause and skip
 - One stamp a day on a 30-day card, two days off a week, and outfits for the penguin
 - Chinese and English
 - Stamps stay on the device. Settings has a backup code

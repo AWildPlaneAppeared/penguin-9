@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Music renderer</title>
+<script type="module">
+// Open with `npm run dev` at /penguin-9/tools/music.html. stem(name) returns raw 16-bit samples for checking.
+import { renderStems } from '/src/music.ts';
+const t = performance.now(); const s = await renderStems(); window.ms = performance.now() - t;
+window.stem = n => { const b = s[n], ch = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), out = new Int16Array(b.length * ch.length); for (let i = 0; i < b.length; i++) ch.forEach((d, k) => { out[i * ch.length + k] = Math.max(-1, Math.min(1, d[i])) * 32767; }); let r = ''; const u = new Uint8Array(out.buffer); for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(r); };
+</script>

@@ -16,7 +16,7 @@ A phone and iPad app that plays one fixed bodyweight circuit per day. A neon pen
 | Stack | Vite, TypeScript, no UI framework | Five screens. A framework adds weight and no capability |
 | Penguin | Drawn in code on a 2D canvas from joint positions | No video, no 3D model, no animation licence. Sharp at any size, and new moves are rows of numbers |
 | Glow | Stacked translucent strokes | Canvas `shadowBlur` and SVG blur filters are slow on older iPads |
-| Music | Synthesised with Web Audio | No music licence and nothing to download |
+| Music | An original lofi loop, rendered on the device with Web Audio (`src/music.ts`) | No music licence and nothing to download. It runs at 120 BPM with half-time drums, so it feels slow and the moves still land on the beat |
 | Storage | On the device, in localStorage | No accounts and no server in version 1. The data is a few hundred kilobytes a year, so IndexedDB adds nothing |
 | Language | Chinese and English, switchable | The source article is Chinese |
 | Offline | Full offline use after first load | Works with poor signal and reduces dependence on the host |
@@ -92,6 +92,7 @@ any running state <-> paused
 work -> skipped -> rest
 ```
 
+- Music has two stems. Sets play both, rests drop the drums and muffle the rest, and a bar always starts with the set. Settings can turn the music off and keep the countdown sounds, for people who play their own.
 - Master clock is `performance.now()`. Each note is mapped onto the audio clock when it is scheduled. A muted or interrupted audio context therefore cannot freeze the workout. Do not count frames.
 - `beat = (clock - setStart) * bpm / 60`. Pose phase, rep count and drum hits all derive from `beat`, so they cannot drift apart.
 - Pausing stores the elapsed time. Resuming sets a new `setStart`.

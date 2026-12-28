@@ -18,7 +18,7 @@ const clock = () => performance.now() / 1000;
 
 const store = new Store(navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en');
 const set = store.data.settings;
-const sound = new Sound(); sound.on = set.sound;
+const sound = new Sound(); sound.on = set.sound; sound.music = set.music;
 const t = () => TEXT[set.lang];
 const total = () => card(store.data.stamps).total;
 const wearing = (u: UnlockId) => unlocked(total()).includes(u) && !set.off.includes(u);
@@ -53,7 +53,7 @@ function fit() { const a = app.querySelector('.arena'); if (a) stage.fit(a.getBo
 
 /* ---------- home ---------- */
 function home() {
-  screen = 'home'; engine = null; sound.quiet(); void stayAwake(false);
+  screen = 'home'; engine = null; sound.hush(0.6); void stayAwake(false);
   const now = new Date(), today = localDate(now), d = store.data, mine = d.stamps.find(s => s.date === today)?.kind, n = streak(d.stamps, today);
   if (d.current && d.current.date !== today) { d.current = null; store.save(); }
   const from = d.current ? d.current.sets.length : 0, canGo = from > 0 && from < plan.length;
@@ -120,7 +120,7 @@ function layout() {
 }
 function pause() {
   if (screen !== 'session' || !engine || engine.hold === 'paused') return;
-  engine.pause(); sound.quiet();
+  engine.pause(); sound.hush(0.25);
   const o = $('#over'); o.hidden = false;
   o.innerHTML = `<h1>${t().paused}</h1><button class="go" id="resume">${t().resume}</button><button id="end">${t().end}</button>`;
   $('#resume').onclick = () => { sound.unlock(); void stayAwake(true); engine!.resume(); o.innerHTML = `<b id="in"></b><p>${t().getSet}</p>`; };
@@ -136,7 +136,7 @@ function finish(whole: boolean) {
   const now = total(), gift = earned && !wasFull ? UNLOCKS.find(u => u.at === now) : undefined;
   if (c && whole) { d.sessions.push({ ...c, finishedAt: Date.now() }); d.current = null; store.save(); }
   const days = streak(d.stamps, localDate(new Date()));
-  engine = null; screen = 'finish'; sound.quiet(); if (earned) sound.cue('finish'); void stayAwake(false);
+  engine = null; screen = 'finish'; sound.hush(4); if (earned) sound.cue('finish'); void stayAwake(false);
   paint(`<section class="screen finish">
     <header><h1>${earned === 'full' ? t().finFull : t().finHalf}</h1><p class="soft">${earned === 'full' ? t().finFullSub : earned ? t().finHalfSub : t().finNone}</p></header>
     <div class="arena"></div>
@@ -157,7 +157,8 @@ function openSettings() {
   const d = dialog(`<div class="top"><h2>${t().settings}</h2><button id="x">${t().close}</button></div>
     <section><h2>${t().lang}</h2>${choice('lang', [['zh', '中文', set.lang === 'zh'], ['en', 'English', set.lang === 'en']])}</section>
     <section><h2>${t().restLen}</h2>${choice('rest', REST_CHOICES.map(r => [String(r), `${r} s`, set.restSec === r]))}</section>
-    <section><h2>${t().sound}</h2>${choice('sound', [['1', t().soundOn, set.sound], ['0', t().soundOff, !set.sound]])}${canStayAwake ? '' : `<p class="soft">${t().awake}</p>`}</section>
+    <section><h2>${t().sound}</h2>${choice('sound', [['1', t().soundOn, set.sound], ['0', t().soundOff, !set.sound]])}
+      <h2>${t().music}</h2>${choice('music', [['1', t().lofi, set.music], ['0', t().noMusic, !set.music]])}<p class="soft">${t().musicNote}</p>${canStayAwake ? '' : `<p class="soft">${t().awake}</p>`}</section>
     <section><h2>${t().outfit}</h2><div class="row">${UNLOCKS.map(u => have.includes(u.id) ? `<button data-item="${u.id}" aria-pressed="${!set.off.includes(u.id)}">${t().items[u.id]}</button>` : '').join('')}</div>
       ${have.length < UNLOCKS.length ? `<p class="soft">${t().items[UNLOCKS[have.length].id]}: ${t().unlockAt(UNLOCKS[have.length].at)}</p>` : ''}</section>
     <section><h2>${t().backup}</h2><p class="soft">${t().backupNote}</p><div class="row"><button id="copy">${t().copy}</button></div>
@@ -166,12 +167,13 @@ function openSettings() {
     <section><p class="soft">${t().version} ${__VERSION__}</p></section>`);
   const msg = $('#msg', d), code = $<HTMLTextAreaElement>('#code', d);
   d.onclick = e => {
-    const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const { lang, rest, sound: snd, item } = b.dataset;
+    const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const { lang, rest, sound: snd, music, item } = b.dataset;
     if (lang) set.lang = lang as 'zh' | 'en';
     if (rest) set.restSec = +rest;
     if (snd) { set.sound = snd === '1'; sound.setOn(set.sound); }
+    if (music) { set.music = music === '1'; sound.setMusic(set.music); }
     if (item) set.off = set.off.includes(item as UnlockId) ? set.off.filter(x => x !== item) : [...set.off, item as UnlockId];
-    if (lang || rest || snd || item) { store.save(); if (lang) { d.close(); setTimeout(openSettings); } else { b.parentElement!.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', item ? String(!set.off.includes(x.dataset.item as UnlockId)) : String(x === b))); fit(); } }
+    if (lang || rest || snd || music || item) { store.save(); if (lang) { d.close(); setTimeout(openSettings); } else { b.parentElement!.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', item ? String(!set.off.includes(x.dataset.item as UnlockId)) : String(x === b))); fit(); } }
   };
   $('#x', d).onclick = () => d.close();
   $('#copy', d).onclick = async () => { const text = toCode(store.data.stamps); try { await navigator.clipboard.writeText(text); msg.textContent = t().copied; } catch { code.value = text; code.select(); } };
@@ -207,7 +209,7 @@ function frame() {
       }
       app.querySelectorAll<HTMLElement>('.bar i').forEach((b, i) => { const r = e.results[i]; b.style.setProperty('--v', r ? '1' : i === e.index && e.phase === 'work' ? String(el / e.duration()) : '0'); b.className = r?.status === 'skipped' ? 'skipped' : ''; });
       const o = $('#over'); if (e.hold === 'countin') { const n = app.querySelector('#in'); if (n) n.textContent = String(Math.ceil(e.countIn())); } else if (run && !o.hidden) o.hidden = true;
-      if (run && (e.phase === 'work' || e.phase === 'rest')) sound.pump(e.phaseStart, e.phaseStart + e.duration(), now, beat / 2, e.phase === 'rest');
+      if (run) sound.play(e.phase === 'work' ? 'move' : 'calm', e.phaseStart + (e.phase === 'ready' ? READY_SEC : 0), now);
       stage.draw(move, pos, phase, now);
     }
   }
@@ -223,3 +225,4 @@ const applyUpdate = watchUpdates(() => screen === 'home' && !dialogs.querySelect
 home();
 if (isWeChat) openWeChat();
 requestAnimationFrame(frame);
+setTimeout(() => sound.prepare(), 900);
